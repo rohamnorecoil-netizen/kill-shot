@@ -10,9 +10,9 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 3
-        versionName '0.2.1'
+        versionName '0.4.0'
     }
-    compileOptions {
+    packagingOptions {\n        resources { excludes += ['META-INF/AL2.0', 'META-INF/LGPL2.1'] }\n    }\n    compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
@@ -20,3 +20,5 @@ android {
         jvmTarget = '17'
     }
 }
+
+dependencies {\n    implementation 'org.tensorflow:tensorflow-lite-task-vision:0.4.4'\n}\n

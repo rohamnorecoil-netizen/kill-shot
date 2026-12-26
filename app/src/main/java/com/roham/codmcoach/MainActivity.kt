@@ -113,6 +113,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         status.textSize = 15f
         val overlayButton = actionButton("فعال‌سازی پنل شناور روی بازی")
         val startCapture = actionButton("شروع مشاهدهٔ صفحه بازی")
+        val featureSettingsButton = actionButton("⚙️ مدیریت قابلیت‌ها و رادار")
         val stopCapture = actionButton("توقف مشاهدهٔ صفحه")
         sessionButton = actionButton("شروع تایمر جلسه")
         timerText = label("زمان جلسه: 00:00:00")
@@ -205,6 +206,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         content.addView(status)
         content.addView(sectionTitle("۱) پنل شناور و مشاهدهٔ صفحه"))
         content.addView(overlayButton)
+        content.addView(featureSettingsButton)
         content.addView(startCapture)
         content.addView(stopCapture)
         content.addView(frameStatus)
@@ -242,6 +244,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(scroller)
         setContentView(root)
 
+        featureSettingsButton.setOnClickListener { startActivity(Intent(this, FeatureSettingsActivity::class.java)) }
         overlayButton.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))

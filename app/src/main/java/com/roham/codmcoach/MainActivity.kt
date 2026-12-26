@@ -101,30 +101,40 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(8), dp(5), dp(8), dp(12))
+            setPadding(dp(4), dp(7), dp(4), dp(12))
         }
-        val brand = TextView(this).apply {
-            text = "LORD  /  TACTICAL"
-            textSize = 19f
-            letterSpacing = 0.09f
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            setTextColor(Color.rgb(230, 245, 255))
-        }
-        val topTag = TextView(this).apply {
-            text = "ELITE SYSTEM"
-            textSize = 10f
-            letterSpacing = 0.12f
-            setTextColor(rankAccent)
+        fun miniOrb(textValue: String): TextView = TextView(this).apply {
+            text = textValue
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(7), dp(10), dp(7))
+            textSize = 17f
+            setTextColor(rankAccent)
             background = GradientDrawable().apply {
-                setColor(Color.rgb(20, 32, 34))
-                cornerRadius = dp(20).toFloat()
+                setColor(Color.rgb(24, 17, 43))
+                shape = GradientDrawable.OVAL
                 setStroke(dp(1), rankAccent)
             }
         }
+        val profileOrb = miniOrb("R")
+        val brand = TextView(this).apply {
+            text = "LORD"
+            textSize = 19f
+            letterSpacing = 0.16f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(211, 157, 255))
+            setShadowLayer(dp(12).toFloat(), 0f, 0f, Color.rgb(135, 35, 255))
+        }
+        val topTag = miniOrb("✥")
+        topTag.textSize = 21f
+        top.addView(profileOrb, LinearLayout.LayoutParams(dp(42), dp(42)).apply { rightMargin = dp(12) })
+        top.addView(TextView(this).apply {
+            text = "♧"
+            textSize = 20f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(140, 132, 166))
+        }, LinearLayout.LayoutParams(dp(34), dp(42)).apply { weight = 0f })
         top.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
-        top.addView(topTag)
+        top.addView(topTag, LinearLayout.LayoutParams(dp(44), dp(44)))
 
         val scroller = android.widget.ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
@@ -162,6 +172,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val coachPage = page()
         val toolsPage = page()
         val settingsPage = page()
+        val rankPage = page()
 
         val title = TextView(this).apply {
             text = "L O R D\nTACTICAL COMMAND CENTER"
@@ -282,33 +293,110 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         transcript.text = getPreferences(MODE_PRIVATE).getString("conversation_history",
             "گفت‌وگو اینجا نمایش داده می‌شود.") ?: ""
 
-        // HOME: compact command dashboard
-        addCard(homePage, card().apply {
-            addView(title)
+        // HOME — neon gaming landing screen inspired by the supplied reference
+        val hero = card().apply {
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(29, 10, 52), Color.rgb(13, 12, 31), Color.rgb(10, 13, 25))).apply {
+                cornerRadius = dp(25).toFloat()
+                setStroke(dp(1), Color.rgb(116, 42, 220))
+            }
+            elevation = dp(9).toFloat()
+            addView(TextView(this@MainActivity).apply {
+                text = "◉"
+                textSize = 54f
+                gravity = Gravity.CENTER
+                setTextColor(Color.rgb(192, 106, 255))
+                setShadowLayer(dp(18).toFloat(), 0f, 0f, Color.rgb(140, 35, 255))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(Color.rgb(22, 12, 43))
+                    setStroke(dp(2), Color.rgb(117, 42, 225))
+                }
+            }, LinearLayout.LayoutParams(dp(104), dp(104)).apply { gravity = Gravity.CENTER })
             gap(this, 12)
-            addView(label("TACTICAL COMPANION  /  نسخه ELITE"))
-            addView(status)
-        })
-        heading(homePage, "نمای کلی سیستم")
+            addView(TextView(this@MainActivity).apply {
+                text = "LORD"
+                textSize = 38f
+                gravity = Gravity.CENTER
+                letterSpacing = 0.12f
+                typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                setTextColor(Color.rgb(204, 139, 255))
+                setShadowLayer(dp(15).toFloat(), 0f, 0f, Color.rgb(130, 25, 255))
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = "TACTICAL  /  COMMAND"
+                textSize = 11f
+                gravity = Gravity.CENTER
+                letterSpacing = 0.18f
+                setTextColor(Color.rgb(95, 220, 245))
+            })
+            gap(this, 9)
+            addView(label("رقابت کن؛ مهارتت را ارتقا بده.").apply { gravity = Gravity.CENTER; textSize = 15f })
+            gap(this, 12)
+            addView(actionButton("مشاهده مرکز مسابقات  ↗").apply {
+                setOnClickListener { selectHomeTab(3) }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
+        }
+        addCard(homePage, hero)
+        val quickTitle = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(sectionTitle("دسترسی سریع"))
+        }
+        homePage.addView(quickTitle)
+        val quickRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun quickTile(icon: String, caption: String, target: Int): LinearLayout =
+            LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(13), dp(5), dp(13))
+                background = GradientDrawable().apply {
+                    setColor(Color.rgb(19, 17, 33))
+                    cornerRadius = dp(17).toFloat()
+                    setStroke(dp(1), Color.rgb(53, 43, 76))
+                }
+                addView(TextView(this@MainActivity).apply {
+                    text = icon; textSize = 25f; gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(158, 75, 255))
+                    setShadowLayer(dp(8).toFloat(), 0f, 0f, Color.rgb(130, 40, 255))
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = caption; textSize = 11f; gravity = Gravity.CENTER
+                    setTextColor(Color.rgb(230, 225, 242))
+                })
+                setOnClickListener { selectHomeTab(target) }
+            }
+        listOf(
+            quickTile("♛", "رتبه‌ها", 1),
+            quickTile("◎", "بتل رویال", 2),
+            quickTile("⚔", "تیم‌ها", 2),
+            quickTile("🏆", "مسابقات", 3)
+        ).forEach { tile ->
+            quickRow.addView(tile, LinearLayout.LayoutParams(0, dp(91), 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
+        }
+        homePage.addView(quickRow)
+        heading(homePage, "مسابقات و تمرین")
         addCard(homePage, card().apply {
-            addView(label("وضعیت دستگاه و اتصال"))
-            addView(deviceText)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(8, 52, 72), Color.rgb(19, 13, 38))).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(122, 38, 207))
+            }
+            addView(label("LORD TRAINING ARENA").apply {
+                textSize = 20f
+                typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+                setTextColor(Color.rgb(55, 231, 248))
+            })
+            addView(label("فضای تمرین و آماده‌سازی مسابقه").apply { textSize = 13f })
             addView(timerText)
             addView(sessionButton)
         })
-        heading(homePage, "دسترسی سریع")
+        heading(homePage, "وضعیت سیستم")
         addCard(homePage, card().apply {
-            addView(actionButton("◉  پنل شناور و مشاهده بازی").apply {
-                setOnClickListener { showPage(1, homePage, coachPage, toolsPage, settingsPage, content) }
-            })
-            gap(this, 8)
-            addView(actionButton("✦  ابزارهای تاکتیکی").apply {
-                setOnClickListener { showPage(2, homePage, coachPage, toolsPage, settingsPage, content) }
-            })
-            gap(this, 8)
-            addView(actionButton("⚙  تنظیمات و شخصی‌سازی").apply {
-                setOnClickListener { showPage(3, homePage, coachPage, toolsPage, settingsPage, content) }
-            })
+            addView(status)
+            addView(deviceText)
         })
 
         // COACH
@@ -377,51 +465,73 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             addView(featureSettingsButton)
         })
 
+        // Rank page uses the saved rank palette and session data
+        heading(rankPage, "رتبه‌بندی LORD")
+        addCard(rankPage, card().apply {
+            addView(label("رتبه فعلی"))
+            addView(rankSpinner)
+            addView(label("پوسته رتبه‌ای با انتخاب تو تغییر می‌کند."))
+        })
+        addCard(rankPage, card().apply {
+            addView(label("آمار جلسه"))
+            addView(deviceText)
+            addView(timerText)
+            addView(sessionButton)
+        })
+
         content.addView(homePage)
         content.addView(coachPage)
         content.addView(toolsPage)
         content.addView(settingsPage)
+        content.addView(rankPage)
         coachPage.visibility = View.GONE
         toolsPage.visibility = View.GONE
         settingsPage.visibility = View.GONE
+        rankPage.visibility = View.GONE
 
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(7), dp(5), dp(7))
+            setPadding(dp(3), dp(7), dp(3), dp(7))
             background = GradientDrawable().apply {
-                setColor(Color.rgb(12, 18, 27))
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(48, 65, 72))
+                setColor(Color.rgb(12, 10, 23))
+                setStroke(dp(1), Color.rgb(51, 35, 75))
             }
         }
-        val navButtons = mutableListOf<Button>()
-        val navLabels = listOf("⌂\nخانه", "◉\nمربی", "✦\nابزار", "⚙\nتنظیمات")
+        val navButtons = mutableListOf<TextView>()
+        val navLabels = listOf("♙\nپروفایل", "▥\nرتبه‌بندی", "♧\nتیم‌ها", "♜\nمسابقات", "⌂\nخانه")
         fun selectTab(index: Int) {
-            showPage(index, homePage, coachPage, toolsPage, settingsPage, content)
+            homePage.visibility = if (index == 4) View.VISIBLE else View.GONE
+            coachPage.visibility = if (index == 2) View.VISIBLE else View.GONE
+            toolsPage.visibility = if (index == 3) View.VISIBLE else View.GONE
+            settingsPage.visibility = if (index == 0) View.VISIBLE else View.GONE
+            rankPage.visibility = if (index == 1) View.VISIBLE else View.GONE
             navButtons.forEachIndexed { i, button ->
+                val selected = i == index
+                button.setTextColor(if (selected) Color.rgb(45, 230, 255) else Color.rgb(130, 124, 151))
+                button.setShadowLayer(if (selected) dp(12).toFloat() else 0f, 0f, 0f,
+                    if (selected) Color.rgb(0, 205, 255) else Color.TRANSPARENT)
                 button.background = GradientDrawable().apply {
-                    setColor(if (i == index) rankPanel else Color.TRANSPARENT)
-                    cornerRadius = dp(15).toFloat()
-                    if (i == index) setStroke(dp(1), rankAccent)
+                    setColor(if (selected) Color.rgb(16, 31, 47) else Color.TRANSPARENT)
+                    cornerRadius = dp(14).toFloat()
+                    if (selected) setStroke(dp(1), Color.rgb(38, 176, 215))
                 }
-                button.setTextColor(if (i == index) rankAccent else Color.rgb(150, 164, 178))
             }
             scroller.smoothScrollTo(0, 0)
         }
+        fun selectHomeTab(index: Int) { selectTab(index) }
         navLabels.forEachIndexed { index, text ->
-            val button = Button(this).apply {
+            val button = TextView(this).apply {
                 this.text = text
-                isAllCaps = false
-                textSize = 11f
+                textSize = 10f
                 gravity = Gravity.CENTER
-                setPadding(dp(2), dp(4), dp(2), dp(4))
-                backgroundTintList = null
+                setPadding(dp(1), dp(7), dp(1), dp(7))
+                setTextColor(Color.rgb(130, 124, 151))
                 setOnClickListener { selectTab(index) }
             }
             navButtons.add(button)
-            nav.addView(button, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
-                leftMargin = dp(3); rightMargin = dp(3)
+            nav.addView(button, LinearLayout.LayoutParams(0, dp(57), 1f).apply {
+                leftMargin = dp(2); rightMargin = dp(2)
             })
         }
 
@@ -432,7 +542,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         setContentView(root)
         applyRankTheme(root, content, title, getPreferences(MODE_PRIVATE)
             .getInt("lord_rank_theme", 0).coerceIn(0, 6))
-        selectTab(0)
+        selectTab(4)
 
         featureSettingsButton.setOnClickListener {
             startActivity(Intent(this, FeatureSettingsActivity::class.java))

@@ -2,6 +2,8 @@ package com.roham.codmcoach
 
 import android.app.Service
 import android.content.Context
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Canvas
@@ -31,6 +33,13 @@ class OverlayService : Service() {
     private var startX = 0
     private var startY = 0
 
+    private val radarReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val enabled = intent?.getBooleanExtra("enabled", true) ?: return
+            if (enabled) showRadarIfEnabled() else hideRadar()
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         if (!Settings.canDrawOverlays(this)) {
@@ -38,6 +47,9 @@ class OverlayService : Service() {
             return
         }
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val radarFilter = IntentFilter(ACTION_RADAR_CHANGED)
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(radarReceiver, radarFilter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(radarReceiver, radarFilter)
         bubbleParams = WindowManager.LayoutParams(
             dp(56), dp(56), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -233,6 +245,7 @@ class OverlayService : Service() {
         bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         panel = null; bubble = null
         hideRadar()
+        try { unregisterReceiver(radarReceiver) } catch (_: Exception) {}
         super.onDestroy()
     }
 
@@ -240,5 +253,6 @@ class OverlayService : Service() {
 
     companion object {
         const val ACTION_VOICE_CHANGED = "com.roham.codmcoach.VOICE_CHANGED"
+        const val ACTION_RADAR_CHANGED = "com.roham.codmcoach.RADAR_CHANGED"
     }
 }

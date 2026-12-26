@@ -173,6 +173,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val toolsPage = page()
         val settingsPage = page()
         val rankPage = page()
+        var navigate: (Int) -> Unit = { }
 
         val title = TextView(this).apply {
             text = "L O R D\nTACTICAL COMMAND CENTER"
@@ -335,7 +336,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             addView(label("رقابت کن؛ مهارتت را ارتقا بده.").apply { gravity = Gravity.CENTER; textSize = 15f })
             gap(this, 12)
             addView(actionButton("مشاهده مرکز مسابقات  ↗").apply {
-                setOnClickListener { selectHomeTab(3) }
+                setOnClickListener { navigate(3) }
             }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(52)))
         }
         addCard(homePage, hero)
@@ -364,7 +365,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     text = caption; textSize = 11f; gravity = Gravity.CENTER
                     setTextColor(Color.rgb(230, 225, 242))
                 })
-                setOnClickListener { selectHomeTab(target) }
+                setOnClickListener { navigate(target) }
             }
         listOf(
             quickTile("♛", "رتبه‌ها", 1),
@@ -450,9 +451,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         // SETTINGS
         heading(settingsPage, "تنظیمات و شخصی‌سازی")
         addCard(settingsPage, card().apply {
-            addView(label("پوسته رتبه‌ای LORD"))
-            addView(label("رنگ رابط را با رتبه دلخواهت عوض کن"))
-            addView(rankSpinner)
+            addView(label("شخصی‌سازی LORD"))
+            addView(label("رتبه و رنگ پوسته را از بخش رتبه‌بندی تغییر بده."))
         })
         addCard(settingsPage, card().apply {
             addView(label("تنظیمات صدا"))
@@ -473,10 +473,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             addView(label("پوسته رتبه‌ای با انتخاب تو تغییر می‌کند."))
         })
         addCard(rankPage, card().apply {
-            addView(label("آمار جلسه"))
-            addView(deviceText)
-            addView(timerText)
-            addView(sessionButton)
+            addView(label("آمار و پیشرفت"))
+            addView(label("مدت جلسه و وضعیت دستگاه در داشبورد خانه نمایش داده می‌شود."))
         })
 
         content.addView(homePage)
@@ -519,7 +517,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
             scroller.smoothScrollTo(0, 0)
         }
-        fun selectHomeTab(index: Int) { selectTab(index) }
+        navigate = { index -> selectTab(index) }
         navLabels.forEachIndexed { index, text ->
             val button = TextView(this).apply {
                 this.text = text

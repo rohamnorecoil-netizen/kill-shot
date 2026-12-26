@@ -61,7 +61,6 @@ class FeatureSettingsActivity : Activity() {
         }
         content.addView(title)
         content.addView(note)
-        addRadarToggle(content, prefs)
         addGroup(content, "قابلیت‌های پایه · ۲۵ مورد", "base_", baseFeatures, prefs)
         addGroup(content, "قابلیت‌های ویژه · ۱۸ مورد", "elite_", eliteFeatures, prefs)
         val close = TextView(this).apply {
@@ -77,33 +76,6 @@ class FeatureSettingsActivity : Activity() {
         scroll.addView(content)
         root.addView(scroll)
         setContentView(root)
-    }
-
-    private fun addRadarToggle(parent: LinearLayout, prefs: android.content.SharedPreferences) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = panel()
-        }
-        val toggle = Switch(this).apply {
-            text = "رادار کوچک شناور"
-            textSize = 15f
-            setTextColor(Color.WHITE)
-            isChecked = prefs.getBoolean("feature_radar", true)
-            setOnCheckedChangeListener { _, checked ->
-                prefs.edit().putBoolean("feature_radar", checked).apply()
-                sendBroadcast(android.content.Intent(OverlayService.ACTION_RADAR_CHANGED)
-                    .setPackage(packageName).putExtra("enabled", checked))
-            }
-        }
-        val sub = TextView(this).apply {
-            text = "کنترل واقعی نمایش رادار؛ تا اتصال تحلیل، داده زنده یا موقعیت دشمن نشان داده نمی‌شود."
-            textSize = 11f
-            setTextColor(Color.rgb(90, 210, 150))
-        }
-        row.addView(toggle)
-        row.addView(sub)
-        parent.addView(row)
     }
 
     private fun addGroup(parent: LinearLayout, heading: String, prefix: String, items: List<String>, prefs: android.content.SharedPreferences) {

@@ -144,9 +144,20 @@ class OverlayService : Service() {
             setPadding(dp(8), dp(8), dp(8), dp(8))
             setOnClickListener { togglePanel() }
         }
+        val disableOverlay = TextView(this).apply {
+            text = "خاموش‌کردن کامل شناور"
+            setTextColor(Color.rgb(255, 125, 145))
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(8))
+            setOnClickListener {
+                Toast.makeText(this@OverlayService, "پنل شناور خاموش شد.", Toast.LENGTH_SHORT).show()
+                stopSelf()
+            }
+        }
         box.addView(title)
         box.addView(voice)
         box.addView(close)
+        box.addView(disableOverlay)
         val params = WindowManager.LayoutParams(
             dp(210), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

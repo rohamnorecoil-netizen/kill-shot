@@ -111,7 +111,7 @@ class OverlayService : Service() {
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnClickListener {
-                val next = !prefs.getBoolean("voice_enabled", true)
+                val next = !prefs.getBoolean("overlay_voice_enabled", true)
                 prefs.edit().putBoolean("overlay_voice_enabled", next).apply()
                 text = if (next) "🔊 صدای مربی: روشن" else "🔇 صدای مربی: خاموش"
                 sendBroadcast(Intent(ACTION_VOICE_CHANGED).setPackage(packageName).putExtra("enabled", next))

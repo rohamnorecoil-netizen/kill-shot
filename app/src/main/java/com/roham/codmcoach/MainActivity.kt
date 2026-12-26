@@ -55,6 +55,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private var isListening = false
     private var speechRate = 1.0f
     private var selectedMode = "مولتی‌پلیر"
+    private var rankAccent = Color.rgb(181, 255, 66)
+    private var rankPanel = Color.rgb(19, 28, 27)
     private var sessionRunning = false
     private var sessionStartedAt = 0L
     private var accumulatedSessionMs = 0L
@@ -108,6 +110,21 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setTextColor(Color.WHITE)
             typeface = Typeface.DEFAULT_BOLD
             setPadding(dp(8), dp(18), dp(8), dp(20))
+        }
+        val rankSpinner = Spinner(this).apply {
+            adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                listOf("🟢 Rookie", "🔵 Veteran", "🟣 Elite", "🟡 Pro", "💎 Master", "🔴 Grandmaster", "👑 Legendary")
+            )
+            setSelection(getPreferences(MODE_PRIVATE).getInt("lord_rank_theme", 0).coerceIn(0, 6))
+            onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    getPreferences(MODE_PRIVATE).edit().putInt("lord_rank_theme", position).apply()
+                    applyRankTheme(root, content, title, position)
+                }
+                override fun onNothingSelected(parent: AdapterView<*>?) {}
+            }
         }
         status = label("وضعیت: آماده")
         status.textSize = 15f
@@ -203,6 +220,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         transcript.text = getPreferences(MODE_PRIVATE).getString("conversation_history", "گفت‌وگو اینجا نمایش داده می‌شود.") ?: ""
 
         content.addView(title)
+        content.addView(sectionTitle("پوسته رتبه‌ای LORD"))
+        content.addView(rankSpinner)
         content.addView(status)
         content.addView(sectionTitle("۱) پنل شناور و مشاهدهٔ صفحه"))
         content.addView(overlayButton)
@@ -281,11 +300,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     }
 
     private fun sectionTitle(text: String): TextView = TextView(this).apply {
-        this.text = text
-        textSize = 18f
-        setTextColor(Color.rgb(124, 190, 255))
-        typeface = Typeface.DEFAULT_BOLD
-        setPadding(dp(4), dp(18), dp(4), dp(8))
+        this.text = "✦  $text"
+        tag = "lordSection"
+        textSize = 17f
+        setTextColor(rankAccent)
+        typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+        setPadding(dp(6), dp(18), dp(6), dp(8))
     }
 
     private fun label(text: String): TextView = TextView(this).apply {
@@ -298,16 +318,76 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
     private fun actionButton(textValue: String): Button = Button(this).apply {
         text = textValue
         isAllCaps = false
-        textSize = 15f
+        textSize = 14f
+        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
         setTextColor(Color.WHITE)
-        backgroundTintList = ColorStateList.valueOf(Color.rgb(39, 61, 91))
-        setPadding(dp(8), dp(5), dp(8), dp(5))
+        backgroundTintList = null
+        background = rankButtonDrawable()
+        elevation = dp(3).toFloat()
+        setPadding(dp(10), dp(9), dp(10), dp(9))
+    }
+
+    private fun rankButtonDrawable() = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.rgb(29, 39, 43), rankPanel)
+    ).apply {
+        cornerRadius = dp(15).toFloat()
+        setStroke(dp(1), rankAccent)
+    }
+
+    private fun applyRankTheme(root: LinearLayout, content: LinearLayout, title: TextView, rank: Int) {
+        val palettes = listOf(
+            intArrayOf(Color.rgb(160, 190, 130), Color.rgb(125, 145, 110), Color.rgb(30, 34, 28)),
+            intArrayOf(Color.rgb(80, 190, 255), Color.rgb(55, 125, 210), Color.rgb(17, 29, 43)),
+            intArrayOf(Color.rgb(183, 115, 255), Color.rgb(105, 75, 220), Color.rgb(29, 20, 45)),
+            intArrayOf(Color.rgb(255, 202, 75), Color.rgb(230, 135, 45), Color.rgb(42, 30, 18)),
+            intArrayOf(Color.rgb(105, 225, 255), Color.rgb(90, 150, 255), Color.rgb(15, 30, 48)),
+            intArrayOf(Color.rgb(255, 90, 115), Color.rgb(205, 55, 105), Color.rgb(42, 18, 30)),
+            intArrayOf(Color.rgb(255, 225, 125), Color.rgb(180, 125, 255), Color.rgb(34, 23, 48))
+        )
+        val palette = palettes[rank.coerceIn(0, palettes.lastIndex)]
+        rankAccent = palette[0]
+        rankPanel = palette[2]
+        root.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.rgb(5, 7, 12), rankPanel, Color.rgb(6, 8, 14))
+        )
+        title.background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(rankPanel, Color.rgb(12, 17, 25))
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), rankAccent)
+        }
+        fun recolor(view: View) {
+            when (view) {
+                is Button -> {
+                    view.backgroundTintList = null
+                    view.background = rankButtonDrawable()
+                    view.setTextColor(Color.WHITE)
+                }
+                is TextView -> if (view.tag == "lordSection") view.setTextColor(rankAccent)
+                is Spinner -> view.background = GradientDrawable().apply {
+                    setColor(rankPanel)
+                    cornerRadius = dp(12).toFloat()
+                    setStroke(dp(1), rankAccent)
+                }
+                is Switch -> view.thumbTintList = ColorStateList.valueOf(rankAccent)
+            }
+            if (view is android.view.ViewGroup) {
+                for (i in 0 until view.childCount) recolor(view.getChildAt(i))
+            }
+        }
+        recolor(content)
+        status.background = roundedPanel()
+        transcript.background = roundedPanel()
+        framePreview.setBackgroundColor(rankPanel)
     }
 
     private fun roundedPanel() = GradientDrawable().apply {
-        setColor(Color.rgb(25, 32, 45))
-        cornerRadius = dp(12).toFloat()
-        setStroke(dp(1), Color.rgb(53, 71, 96))
+        setColor(rankPanel)
+        cornerRadius = dp(16).toFloat()
+        setStroke(dp(1), rankAccent)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

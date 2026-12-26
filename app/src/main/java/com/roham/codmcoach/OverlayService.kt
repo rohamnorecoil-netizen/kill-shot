@@ -81,7 +81,7 @@ class OverlayService : Service() {
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        bubbleParams.x = startX + (event.rawX - downX).toInt()
+                        bubbleParams.x = (startX - (event.rawX - downX).toInt()).coerceAtLeast(0)
                         bubbleParams.y = startY + (event.rawY - downY).toInt()
                         wm.updateViewLayout(view, bubbleParams)
                         true
@@ -153,13 +153,45 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.START
+            gravity = Gravity.TOP or Gravity.END
             x = bubbleParams.x
             y = bubbleParams.y + dp(62)
         }
         panel = box
         wm.addView(box, params)
         expanded = true
+    }
+
+    private fun restoreBubble() {
+        idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        bubble?.let { v ->
+            v.animate().cancel()
+            v.alpha = 1f
+            v.scaleX = 1f
+            v.scaleY = 1f
+            if (bubbleCompact) {
+                bubbleParams.width = dp(48)
+                bubbleParams.height = dp(48)
+                try { wm.updateViewLayout(v, bubbleParams) } catch (_: Exception) {}
+                bubbleCompact = false
+            }
+        }
+    }
+
+    private fun scheduleBubbleIdle() {
+        idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        val task = Runnable {
+            bubble?.let { v ->
+                v.animate().alpha(.28f).scaleX(.78f).scaleY(.78f).setDuration(500).start()
+                if (!bubbleCompact) {
+                    bubbleParams.width = dp(38)
+                    bubbleParams.height = dp(38)
+                    try { wm.updateViewLayout(v, bubbleParams); bubbleCompact = true } catch (_: Exception) {}
+                }
+            }
+        }
+        idleRunnable = task
+        idleHandler.postDelayed(task, 3500)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

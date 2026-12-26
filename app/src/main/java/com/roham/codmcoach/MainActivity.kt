@@ -148,6 +148,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             setPadding(dp(4), dp(10), dp(4), dp(10))
             setOnCheckedChangeListener { _, checked ->
                 autoSpeak = checked
+                getPreferences(MODE_PRIVATE).edit().putBoolean("overlay_voice_enabled", checked).apply()
                 if (!checked) tts?.stop()
             }
         }

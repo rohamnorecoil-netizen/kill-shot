@@ -94,67 +94,130 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(12), dp(16), dp(16))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(5, 7, 12), Color.rgb(12, 19, 20), Color.rgb(6, 8, 14)))
+            setPadding(dp(14), dp(12), dp(14), dp(8))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(4, 7, 13), Color.rgb(10, 17, 25), Color.rgb(5, 8, 15)))
         }
-        val scroller = android.widget.ScrollView(this)
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(5), dp(8), dp(12))
+        }
+        val brand = TextView(this).apply {
+            text = "LORD  /  TACTICAL"
+            textSize = 19f
+            letterSpacing = 0.09f
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            setTextColor(Color.rgb(230, 245, 255))
+        }
+        val topTag = TextView(this).apply {
+            text = "ELITE SYSTEM"
+            textSize = 10f
+            letterSpacing = 0.12f
+            setTextColor(rankAccent)
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(20, 32, 34))
+                cornerRadius = dp(20).toFloat()
+                setStroke(dp(1), rankAccent)
+            }
+        }
+        top.addView(brand, LinearLayout.LayoutParams(0, dp(44), 1f))
+        top.addView(topTag)
+
+        val scroller = android.widget.ScrollView(this).apply { isFillViewport = true }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(18))
+            setPadding(dp(2), dp(2), dp(2), dp(14))
+        }
+        scroller.addView(content, android.widget.ScrollView.LayoutParams(
+            android.widget.ScrollView.LayoutParams.MATCH_PARENT,
+            android.widget.ScrollView.LayoutParams.WRAP_CONTENT
+        ))
+
+        fun page(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(2), dp(4), dp(2), dp(10))
+        }
+        fun card(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(14), dp(15), dp(14))
+            background = roundedPanel()
+            elevation = dp(3).toFloat()
+        }
+        fun gap(parent: LinearLayout, height: Int = 12) {
+            parent.addView(View(this), LinearLayout.LayoutParams(1, dp(height)))
+        }
+        fun heading(parent: LinearLayout, text: String) {
+            parent.addView(sectionTitle(text))
+        }
+        fun addCard(parent: LinearLayout, card: LinearLayout) {
+            parent.addView(card, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(12) })
         }
 
+        val homePage = page()
+        val coachPage = page()
+        val toolsPage = page()
+        val settingsPage = page()
+
         val title = TextView(this).apply {
-            text = "L O R D\nTACTICAL  //  ELITE GAMING"
-            textSize = 26f
+            text = "L O R D\nTACTICAL COMMAND CENTER"
+            textSize = 27f
             gravity = Gravity.CENTER
-            setTextColor(Color.rgb(238, 255, 222))
+            setTextColor(Color.rgb(238, 248, 255))
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
-            letterSpacing = 0.045f
-            setPadding(dp(8), dp(22), dp(8), dp(22))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(25, 43, 31), Color.rgb(13, 20, 28))).apply {
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), Color.rgb(181, 255, 66))
+            letterSpacing = 0.055f
+            setPadding(dp(12), dp(24), dp(12), dp(24))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(16, 36, 48), Color.rgb(18, 19, 34), Color.rgb(20, 36, 31))).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), rankAccent)
             }
-            elevation = dp(6).toFloat()
+            elevation = dp(7).toFloat()
         }
+        status = label("SYSTEM READY  •  مربی آماده است")
+        status.textSize = 14f
+        status.setPadding(dp(12), dp(12), dp(12), dp(12))
+        status.background = roundedPanel()
+        deviceText = label("وضعیت دستگاه: در حال بررسی…")
+        timerText = label("زمان جلسه: 00:00:00")
+        sessionButton = actionButton("▶  شروع تایمر جلسه")
+
         val rankSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("🟢 Rookie", "🔵 Veteran", "🟣 Elite", "🟡 Pro", "💎 Master", "🔴 Grandmaster", "👑 Legendary")
-            )
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("🟢 Rookie", "🔵 Veteran", "🟣 Elite", "🟡 Pro", "💎 Master", "🔴 Grandmaster", "👑 Legendary"))
             setSelection(getPreferences(MODE_PRIVATE).getInt("lord_rank_theme", 0).coerceIn(0, 6))
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     getPreferences(MODE_PRIVATE).edit().putInt("lord_rank_theme", position).apply()
                     applyRankTheme(root, content, title, position)
+                    topTag.setTextColor(rankAccent)
+                    topTag.background = GradientDrawable().apply {
+                        setColor(rankPanel); cornerRadius = dp(20).toFloat(); setStroke(dp(1), rankAccent)
+                    }
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
         }
-        status = label("وضعیت: آماده")
-        status.textSize = 15f
-        val overlayButton = actionButton("فعال‌سازی پنل شناور روی بازی")
-        val startCapture = actionButton("شروع مشاهدهٔ صفحه بازی")
-        val featureSettingsButton = actionButton("⚙️ مدیریت قابلیت‌ها و رادار")
-        val stopCapture = actionButton("توقف مشاهدهٔ صفحه")
-        sessionButton = actionButton("شروع تایمر جلسه")
-        timerText = label("زمان جلسه: 00:00:00")
-        deviceText = label("باتری و شبکه: در حال بررسی…")
+
+        val overlayButton = actionButton("◉  فعال‌سازی پنل شناور")
+        val startCapture = actionButton("▣  شروع مشاهده صفحه بازی")
+        val featureSettingsButton = actionButton("⚙  مدیریت قابلیت‌ها و رادار")
+        val stopCapture = actionButton("■  توقف مشاهده صفحه")
         frameStatus = label("تصویر محلی: هنوز فریمی دریافت نشده است")
         framePreview = ImageView(this).apply {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER
-            setBackgroundColor(Color.rgb(25, 32, 45))
+            setBackgroundColor(Color.rgb(12, 19, 29))
             contentDescription = "پیش‌نمایش آخرین فریم ثبت‌شده از صفحه"
         }
 
         modeSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                listOf("مولتی‌پلیر", "بتل رویال", "رنج تمرین")
-            )
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item,
+                listOf("مولتی‌پلیر", "بتل رویال", "رنج تمرین"))
             setSelection(0)
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
@@ -176,11 +239,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                 if (!checked) tts?.stop()
             }
         }
-
         val speedLabel = label("سرعت صدای مربی: ۱٫۰۰×")
         val speedBar = SeekBar(this).apply {
             max = 100
             progress = 50
+            progressTintList = ColorStateList.valueOf(rankAccent)
+            thumbTintList = ColorStateList.valueOf(rankAccent)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     speechRate = 0.65f + (progress / 100f) * 0.70f
@@ -192,88 +256,192 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             })
         }
 
-        listenButton = actionButton("🎙 برای صحبت، لمس کن و نگه‌دار")
+        listenButton = actionButton("🎙  برای صحبت لمس کن و نگه‌دار")
         listenButton.setOnTouchListener { view, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                    listenButton.text = "🎙 دارم گوش می‌دهم…"
-                    beginVoiceInput()
-                    true
+                    listenButton.text = "🎙  دارم گوش می‌دهم…"
+                    beginVoiceInput(); true
                 }
-                MotionEvent.ACTION_UP -> {
-                    speechRecognizer?.stopListening()
-                    listenButton.text = "🎙 برای صحبت، لمس کن و نگه‌دار"
-                    true
-                }
+                MotionEvent.ACTION_UP -> { speechRecognizer?.stopListening(); listenButton.text = "🎙  برای صحبت لمس کن و نگه‌دار"; true }
                 MotionEvent.ACTION_CANCEL -> {
-                    speechRecognizer?.cancel()
-                    isListening = false
-                    listenButton.text = "🎙 برای صحبت، لمس کن و نگه‌دار"
-                    status.text = "گفتار لغو شد."
-                    true
+                    speechRecognizer?.cancel(); isListening = false
+                    listenButton.text = "🎙  برای صحبت لمس کن و نگه‌دار"
+                    status.text = "گفتار لغو شد."; true
                 }
                 else -> true
             }
         }
-
         val stopVoice = actionButton("قطع صدای مربی")
-        val clear = actionButton("پاک‌کردن تاریخچهٔ گفت‌وگو")
+        val clear = actionButton("پاک‌کردن تاریخچه گفت‌وگو")
         transcript = label("گفت‌وگو اینجا نمایش داده می‌شود.")
-        transcript.textSize = 15f
+        transcript.textSize = 14f
         transcript.setPadding(dp(12), dp(14), dp(12), dp(14))
         transcript.background = roundedPanel()
-        transcript.text = getPreferences(MODE_PRIVATE).getString("conversation_history", "گفت‌وگو اینجا نمایش داده می‌شود.") ?: ""
+        transcript.text = getPreferences(MODE_PRIVATE).getString("conversation_history",
+            "گفت‌وگو اینجا نمایش داده می‌شود.") ?: ""
 
-        content.addView(title)
-        content.addView(sectionTitle("پوسته رتبه‌ای LORD"))
-        content.addView(rankSpinner)
-        content.addView(status)
-        content.addView(sectionTitle("۱) پنل شناور و مشاهدهٔ صفحه"))
-        content.addView(overlayButton)
-        content.addView(featureSettingsButton)
-        content.addView(startCapture)
-        content.addView(stopCapture)
-        content.addView(frameStatus)
-        content.addView(framePreview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(230)))
-        content.addView(sectionTitle("۲) تنظیم مربی"))
-        content.addView(label("نوع مسابقه"))
-        content.addView(modeSpinner)
-        content.addView(sessionButton)
-        content.addView(timerText)
-        content.addView(deviceText)
-        content.addView(speakSwitch)
-        content.addView(speedLabel)
-        content.addView(speedBar)
-        content.addView(sectionTitle("۳) مکالمهٔ صوتی"))
-        content.addView(listenButton)
-        content.addView(stopVoice)
-        content.addView(sectionTitle("۴) راهنمای سریع"))
-        content.addView(actionButton("🛡 راهنمای پوشش و جابه‌جایی").apply {
-            setOnClickListener { respond("راهنمای پوشش", tacticalAdvice("cover")) }
+        // HOME: compact command dashboard
+        addCard(homePage, card().apply {
+            addView(title)
+            gap(this, 12)
+            addView(label("TACTICAL COMPANION  /  نسخه ELITE"))
+            addView(status)
         })
-        content.addView(actionButton("🧭 راهنمای چرخش و جای‌گیری").apply {
-            setOnClickListener { respond("راهنمای چرخش", tacticalAdvice("rotate")) }
+        heading(homePage, "نمای کلی سیستم")
+        addCard(homePage, card().apply {
+            addView(label("وضعیت دستگاه و اتصال"))
+            addView(deviceText)
+            addView(timerText)
+            addView(sessionButton)
         })
-        content.addView(actionButton("👥 هماهنگی با هم‌تیمی").apply {
-            setOnClickListener { respond("هماهنگی تیم", tacticalAdvice("team")) }
+        heading(homePage, "دسترسی سریع")
+        addCard(homePage, card().apply {
+            addView(actionButton("◉  پنل شناور و مشاهده بازی").apply {
+                setOnClickListener { showPage(1, homePage, coachPage, toolsPage, settingsPage, content) }
+            })
+            gap(this, 8)
+            addView(actionButton("✦  ابزارهای تاکتیکی").apply {
+                setOnClickListener { showPage(2, homePage, coachPage, toolsPage, settingsPage, content) }
+            })
+            gap(this, 8)
+            addView(actionButton("⚙  تنظیمات و شخصی‌سازی").apply {
+                setOnClickListener { showPage(3, homePage, coachPage, toolsPage, settingsPage, content) }
+            })
         })
-        content.addView(actionButton("🎯 تمرین نشانه‌گیری").apply {
-            setOnClickListener { respond("تمرین نشانه‌گیری", tacticalAdvice("aim")) }
-        })
-        content.addView(sectionTitle("۵) تاریخچه"))
-        content.addView(clear)
-        content.addView(transcript)
 
-        scroller.addView(content)
-        root.addView(scroller)
+        // COACH
+        heading(coachPage, "مرکز کنترل مربی")
+        addCard(coachPage, card().apply {
+            addView(label("حالت مسابقه"))
+            addView(modeSpinner)
+            gap(this, 8)
+            addView(overlayButton)
+            gap(this, 8)
+            addView(startCapture)
+            gap(this, 8)
+            addView(stopCapture)
+            gap(this, 8)
+            addView(frameStatus)
+            addView(framePreview, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(210)))
+        })
+        addCard(coachPage, card().apply {
+            addView(label("مکالمه صوتی"))
+            addView(listenButton)
+            gap(this, 8)
+            addView(stopVoice)
+        })
+
+        // TOOLS
+        heading(toolsPage, "آرشیو و ابزارهای تاکتیکی")
+        addCard(toolsPage, card().apply {
+            addView(actionButton("🛡  راهنمای پوشش و جابه‌جایی").apply {
+                setOnClickListener { respond("راهنمای پوشش", tacticalAdvice("cover")) }
+            })
+            gap(this, 8)
+            addView(actionButton("🧭  راهنمای چرخش و جای‌گیری").apply {
+                setOnClickListener { respond("راهنمای چرخش", tacticalAdvice("rotate")) }
+            })
+            gap(this, 8)
+            addView(actionButton("👥  هماهنگی با هم‌تیمی").apply {
+                setOnClickListener { respond("هماهنگی تیم", tacticalAdvice("team")) }
+            })
+            gap(this, 8)
+            addView(actionButton("🎯  تمرین نشانه‌گیری").apply {
+                setOnClickListener { respond("تمرین نشانه‌گیری", tacticalAdvice("aim")) }
+            })
+        })
+        heading(toolsPage, "تاریخچه گفت‌وگو")
+        addCard(toolsPage, card().apply {
+            addView(clear)
+            gap(this, 8)
+            addView(transcript)
+        })
+
+        // SETTINGS
+        heading(settingsPage, "تنظیمات و شخصی‌سازی")
+        addCard(settingsPage, card().apply {
+            addView(label("پوسته رتبه‌ای LORD"))
+            addView(label("رنگ رابط را با رتبه دلخواهت عوض کن"))
+            addView(rankSpinner)
+        })
+        addCard(settingsPage, card().apply {
+            addView(label("تنظیمات صدا"))
+            addView(speakSwitch)
+            addView(speedLabel)
+            addView(speedBar)
+        })
+        addCard(settingsPage, card().apply {
+            addView(label("مدیریت قابلیت‌ها"))
+            addView(featureSettingsButton)
+            addView(clear)
+        })
+
+        content.addView(homePage)
+        content.addView(coachPage)
+        content.addView(toolsPage)
+        content.addView(settingsPage)
+        coachPage.visibility = View.GONE
+        toolsPage.visibility = View.GONE
+        settingsPage.visibility = View.GONE
+
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(7), dp(5), dp(7))
+            background = GradientDrawable().apply {
+                setColor(Color.rgb(12, 18, 27))
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(48, 65, 72))
+            }
+        }
+        val navButtons = mutableListOf<Button>()
+        val navLabels = listOf("⌂\nخانه", "◉\nمربی", "✦\nابزار", "⚙\nتنظیمات")
+        fun selectTab(index: Int) {
+            showPage(index, homePage, coachPage, toolsPage, settingsPage, content)
+            navButtons.forEachIndexed { i, button ->
+                button.background = GradientDrawable().apply {
+                    setColor(if (i == index) rankPanel else Color.TRANSPARENT)
+                    cornerRadius = dp(15).toFloat()
+                    if (i == index) setStroke(dp(1), rankAccent)
+                }
+                button.setTextColor(if (i == index) rankAccent else Color.rgb(150, 164, 178))
+            }
+            scroller.smoothScrollTo(0, 0)
+        }
+        navLabels.forEachIndexed { index, text ->
+            val button = Button(this).apply {
+                this.text = text
+                isAllCaps = false
+                textSize = 11f
+                gravity = Gravity.CENTER
+                setPadding(dp(2), dp(4), dp(2), dp(4))
+                backgroundTintList = null
+                setOnClickListener { selectTab(index) }
+            }
+            navButtons.add(button)
+            nav.addView(button, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
+        }
+
+        root.addView(top)
+        root.addView(scroller, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(nav)
         setContentView(root)
-        applyRankTheme(root, content, title, getPreferences(MODE_PRIVATE).getInt("lord_rank_theme", 0).coerceIn(0, 6))
+        applyRankTheme(root, content, title, getPreferences(MODE_PRIVATE)
+            .getInt("lord_rank_theme", 0).coerceIn(0, 6))
+        selectTab(0)
 
-        featureSettingsButton.setOnClickListener { startActivity(Intent(this, FeatureSettingsActivity::class.java)) }
+        featureSettingsButton.setOnClickListener {
+            startActivity(Intent(this, FeatureSettingsActivity::class.java))
+        }
         overlayButton.setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:$packageName")))
                 Toast.makeText(this, "اجازه نمایش روی برنامه‌های دیگر را فعال کن و برگرد.", Toast.LENGTH_LONG).show()
             } else {
                 startService(Intent(this, OverlayService::class.java))
@@ -286,14 +454,11 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         stopCapture.setOnClickListener {
             stopService(Intent(this, CaptureService::class.java))
-            status.text = "وضعیت: مشاهدهٔ صفحه متوقف شد."
+            status.text = "وضعیت: مشاهده صفحه متوقف شد."
             frameStatus.text = "ضبط صفحه متوقف شد؛ فریم قبلی روی گوشی باقی می‌ماند."
         }
         sessionButton.setOnClickListener { toggleSession() }
-        stopVoice.setOnClickListener {
-            tts?.stop()
-            status.text = "صدای مربی قطع شد."
-        }
+        stopVoice.setOnClickListener { tts?.stop(); status.text = "صدای مربی قطع شد." }
         clear.setOnClickListener {
             transcript.text = "گفت‌وگو پاک شد."
             getPreferences(MODE_PRIVATE).edit().remove("conversation_history").apply()
@@ -304,6 +469,14 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             status.text = "سرویس تشخیص گفتار روی این دستگاه در دسترس نیست."
         }
         updateDeviceStatus()
+    }
+
+    private fun showPage(index: Int, home: View, coach: View, tools: View, settings: View, container: LinearLayout) {
+        home.visibility = if (index == 0) View.VISIBLE else View.GONE
+        coach.visibility = if (index == 1) View.VISIBLE else View.GONE
+        tools.visibility = if (index == 2) View.VISIBLE else View.GONE
+        settings.visibility = if (index == 3) View.VISIBLE else View.GONE
+        container.requestLayout()
     }
 
     private fun sectionTitle(text: String): TextView = TextView(this).apply {

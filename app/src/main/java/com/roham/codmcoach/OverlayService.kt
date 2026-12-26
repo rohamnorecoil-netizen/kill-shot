@@ -87,8 +87,8 @@ class OverlayService : Service() {
             expanded = false
             return
         }
-        val prefs = getSharedPreferences("codm_coach_voice", Context.MODE_PRIVATE)
-        val enabled = prefs.getBoolean("voice_enabled", true)
+        val prefs = getSharedPreferences("MainActivity", Context.MODE_PRIVATE)
+        val enabled = prefs.getBoolean("overlay_voice_enabled", true)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -112,7 +112,7 @@ class OverlayService : Service() {
             setPadding(dp(8), dp(12), dp(8), dp(12))
             setOnClickListener {
                 val next = !prefs.getBoolean("voice_enabled", true)
-                prefs.edit().putBoolean("voice_enabled", next).apply()
+                prefs.edit().putBoolean("overlay_voice_enabled", next).apply()
                 text = if (next) "🔊 صدای مربی: روشن" else "🔇 صدای مربی: خاموش"
                 sendBroadcast(Intent(ACTION_VOICE_CHANGED).setPackage(packageName).putExtra("enabled", next))
             }

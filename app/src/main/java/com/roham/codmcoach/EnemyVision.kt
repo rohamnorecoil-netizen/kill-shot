@@ -4,7 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.RectF
 import org.tensorflow.lite.task.vision.detector.ObjectDetector
-import org.tensorflow.lite.task.vision.TensorImage
+import org.tensorflow.lite.support.image.TensorImage
 
 data class PersonHit(val box: RectF, val confidence: Float)
 

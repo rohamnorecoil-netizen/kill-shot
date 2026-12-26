@@ -15,6 +15,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.DisplayMetrics
 import android.view.WindowManager
 import java.io.File
@@ -22,8 +23,8 @@ import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * User-consented screen capture. Frames are sampled locally and stored as the
- * latest JPEG for the coach pipeline; no screen content is uploaded by this service.
+ * User-consented screen capture. Samples at a low rate and stores only the latest
+ * compressed frame in this app's private cache. No frame is uploaded or shared.
  */
 class CaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -35,6 +36,8 @@ class CaptureService : Service() {
     private var width = 720
     private var height = 1280
     private var density = 1
+    private var lastSavedAt = 0L
+    private val sampleIntervalMs = 1400L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotification()
@@ -65,7 +68,8 @@ class CaptureService : Service() {
         val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader = reader
         reader.setOnImageAvailableListener({ source ->
-            if (!processing.compareAndSet(false, true)) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastSavedAt < sampleIntervalMs || !processing.compareAndSet(false, true)) {
                 source.acquireLatestImage()?.close()
                 return@setOnImageAvailableListener
             }
@@ -88,7 +92,12 @@ class CaptureService : Service() {
                         frame.compress(Bitmap.CompressFormat.JPEG, 62, out)
                     }
                     frame.recycle()
-                    sendBroadcast(Intent(ACTION_FRAME_READY).setPackage(packageName))
+                    lastSavedAt = now
+                    sendBroadcast(
+                        Intent(ACTION_FRAME_READY)
+                            .setPackage(packageName)
+                            .putExtra("capturedAt", System.currentTimeMillis())
+                    )
                 }
             } catch (_: Exception) {
                 // A dropped frame is preferable to interrupting gameplay.
@@ -123,7 +132,7 @@ class CaptureService : Service() {
         }
         val notification = Notification.Builder(this, channelId)
             .setContentTitle("CODM Coach فعال است")
-            .setContentText("تصویر بازی با اجازه تو، فقط روی گوشی دریافت می‌شود.")
+            .setContentText("تصویر صفحه با اجازهٔ تو و فقط روی همین گوشی ثبت می‌شود.")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .build()
         startForeground(21, notification)

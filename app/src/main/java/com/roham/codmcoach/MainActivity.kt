@@ -95,7 +95,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(12), dp(16), dp(16))
-            setBackgroundColor(Color.rgb(13, 18, 28))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(5, 7, 12), Color.rgb(12, 19, 20), Color.rgb(6, 8, 14)))
         }
         val scroller = android.widget.ScrollView(this)
         val content = LinearLayout(this).apply {
@@ -104,12 +104,18 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
 
         val title = TextView(this).apply {
-            text = "CODM COACH\nمربی صوتی و همراه بازی"
-            textSize = 25f
+            text = "L O R D\nTACTICAL  //  ELITE GAMING"
+            textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(8), dp(18), dp(8), dp(20))
+            setTextColor(Color.rgb(238, 255, 222))
+            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            letterSpacing = 0.045f
+            setPadding(dp(8), dp(22), dp(8), dp(22))
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(25, 43, 31), Color.rgb(13, 20, 28))).apply {
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), Color.rgb(181, 255, 66))
+            }
+            elevation = dp(6).toFloat()
         }
         val rankSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(
@@ -262,6 +268,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         scroller.addView(content)
         root.addView(scroller)
         setContentView(root)
+        applyRankTheme(root, content, title, getPreferences(MODE_PRIVATE).getInt("lord_rank_theme", 0).coerceIn(0, 6))
 
         featureSettingsButton.setOnClickListener { startActivity(Intent(this, FeatureSettingsActivity::class.java)) }
         overlayButton.setOnClickListener {
@@ -379,9 +386,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             }
         }
         recolor(content)
-        status.background = roundedPanel()
-        transcript.background = roundedPanel()
-        framePreview.setBackgroundColor(rankPanel)
+
     }
 
     private fun roundedPanel() = GradientDrawable().apply {

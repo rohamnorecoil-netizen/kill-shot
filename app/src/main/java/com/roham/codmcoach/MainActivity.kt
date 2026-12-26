@@ -141,9 +141,9 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(2), dp(2), dp(2), dp(14))
         }
-        scroller.addView(content, android.widget.ScrollView.LayoutParams(
-            android.widget.ScrollView.LayoutParams.MATCH_PARENT,
-            android.widget.ScrollView.LayoutParams.WRAP_CONTENT
+        scroller.addView(content, android.view.ViewGroup.LayoutParams(
+            android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
         ))
 
         fun page(): LinearLayout = LinearLayout(this).apply {

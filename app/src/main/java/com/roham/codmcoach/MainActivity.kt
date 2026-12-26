@@ -19,6 +19,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.os.BatteryManager
 import android.os.Bundle
+import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -110,6 +111,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         }
         status = label("وضعیت: آماده")
         status.textSize = 15f
+        val overlayButton = actionButton("فعال‌سازی پنل شناور روی بازی")
         val startCapture = actionButton("شروع مشاهدهٔ صفحه بازی")
         val stopCapture = actionButton("توقف مشاهدهٔ صفحه")
         sessionButton = actionButton("شروع تایمر جلسه")
@@ -200,7 +202,8 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
 
         content.addView(title)
         content.addView(status)
-        content.addView(sectionTitle("۱) مشاهدهٔ صفحه"))
+        content.addView(sectionTitle("۱) پنل شناور و مشاهدهٔ صفحه"))
+        content.addView(overlayButton)
         content.addView(startCapture)
         content.addView(stopCapture)
         content.addView(frameStatus)
@@ -238,6 +241,15 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         root.addView(scroller)
         setContentView(root)
 
+        overlayButton.setOnClickListener {
+            if (!Settings.canDrawOverlays(this)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:$packageName")))
+                Toast.makeText(this, "اجازه نمایش روی برنامه‌های دیگر را فعال کن و برگرد.", Toast.LENGTH_LONG).show()
+            } else {
+                startService(Intent(this, OverlayService::class.java))
+                Toast.makeText(this, "پنل شناور فعال شد.", Toast.LENGTH_SHORT).show()
+            }
+        }
         startCapture.setOnClickListener {
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             startActivityForResult(manager.createScreenCaptureIntent(), requestCapture)
@@ -446,10 +458,12 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         transcript.text = entry.takeLast(9000)
         getPreferences(MODE_PRIVATE).edit().putString("conversation_history", transcript.text.toString()).apply()
         status.text = "پاسخ آماده است · حالت $selectedMode"
+        autoSpeak = getPreferences(MODE_PRIVATE).getBoolean("overlay_voice_enabled", autoSpeak)
         if (autoSpeak) speak(answer)
     }
 
     private fun speak(text: String) {
+        if (getPreferences(MODE_PRIVATE).getBoolean("overlay_voice_enabled", autoSpeak)) autoSpeak = true
         if (ttsReady) {
             tts?.setSpeechRate(speechRate)
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "coach_reply")

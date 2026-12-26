@@ -144,7 +144,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         speakSwitch = Switch(this).apply {
             text = "پخش پاسخ‌ها با صدای فارسی"
             setTextColor(Color.WHITE)
-            isChecked = true
+            isChecked = getPreferences(MODE_PRIVATE).getBoolean("overlay_voice_enabled", true)
             setPadding(dp(4), dp(10), dp(4), dp(10))
             setOnCheckedChangeListener { _, checked ->
                 autoSpeak = checked

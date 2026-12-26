@@ -9,7 +9,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <application
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
-        android:label="CODM Coach"
+        android:label="LORD Tactical"
+        android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="false">
         <activity
             android:name=".MainActivity"

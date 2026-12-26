@@ -135,6 +135,34 @@ class MainActivity : Activity() {
         buttons.addView(stop, LinearLayout.LayoutParams(0, dp(50), 1f).apply { leftMargin = dp(6) })
         root.addView(buttons)
 
+        val overlayToggle = action("◉ فعال‌کردن پنل شناور")
+        root.addView(overlayToggle, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)).apply { topMargin = dp(7) })
+        fun syncOverlayLabel() {
+            val active = getPreferences(MODE_PRIVATE).getBoolean("lord_overlay_enabled", false)
+            overlayToggle.text = if (active) "● خاموش‌کردن پنل شناور" else "◉ فعال‌کردن پنل شناور"
+        }
+        syncOverlayLabel()
+        overlayToggle.setOnClickListener {
+            val prefs = getPreferences(MODE_PRIVATE)
+            val active = prefs.getBoolean("lord_overlay_enabled", false)
+            if (active) {
+                stopService(Intent(this, OverlayService::class.java))
+                prefs.edit().putBoolean("lord_overlay_enabled", false).apply()
+                status.text = "پنل شناور خاموش شد."
+            } else if (!android.provider.Settings.canDrawOverlays(this)) {
+                startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:$packageName")))
+                status.text = "اجازهٔ نمایش روی برنامه‌های دیگر را فعال کن و دوباره بزن."
+            } else {
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this, OverlayService::class.java))
+                else startService(Intent(this, OverlayService::class.java))
+                prefs.edit().putBoolean("lord_overlay_enabled", true).apply()
+                status.text = "پنل شناور فعال شد."
+            }
+            syncOverlayLabel()
+        }
+
         preview = ImageView(this).apply {
             adjustViewBounds = true
             scaleType = ImageView.ScaleType.FIT_CENTER

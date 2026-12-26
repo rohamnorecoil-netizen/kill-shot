@@ -375,7 +375,6 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
         addCard(settingsPage, card().apply {
             addView(label("مدیریت قابلیت‌ها"))
             addView(featureSettingsButton)
-            addView(clear)
         })
 
         content.addView(homePage)

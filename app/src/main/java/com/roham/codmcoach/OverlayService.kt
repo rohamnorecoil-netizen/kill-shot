@@ -11,6 +11,8 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.Gravity
 import android.view.MotionEvent
@@ -27,6 +29,10 @@ class OverlayService : Service() {
     private var panel: LinearLayout? = null
     private var radarView: View? = null
     private var expanded = false
+    private val idleHandler = Handler(Looper.getMainLooper())
+    private var idleRunnable: Runnable? = null
+    private var radarIdleRunnable: Runnable? = null
+    private var bubbleCompact = false
     private lateinit var bubbleParams: WindowManager.LayoutParams
     private var downX = 0f
     private var downY = 0f
@@ -57,7 +63,7 @@ class OverlayService : Service() {
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = dp(12)
-            y = dp(180)
+            y = dp(92)
         }
         bubble = TextView(this).apply {
             text = "AI"
@@ -73,6 +79,7 @@ class OverlayService : Service() {
             setOnTouchListener { view, event ->
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
+                        restoreBubble()
                         downX = event.rawX; downY = event.rawY
                         startX = bubbleParams.x; startY = bubbleParams.y
                         true
@@ -86,6 +93,7 @@ class OverlayService : Service() {
                     MotionEvent.ACTION_UP -> {
                         val moved = abs(event.rawX - downX) > dp(8) || abs(event.rawY - downY) > dp(8)
                         if (!moved) togglePanel()
+                        scheduleBubbleIdle()
                         true
                     }
                     else -> true
@@ -93,6 +101,7 @@ class OverlayService : Service() {
             }
         }
         wm.addView(bubble, bubbleParams)
+        scheduleBubbleIdle()
         showRadarIfEnabled()
     }
 
@@ -164,8 +173,8 @@ class OverlayService : Service() {
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = (bubbleParams.x + dp(62)).coerceAtMost(resources.displayMetrics.widthPixels - dp(220))
-            y = bubbleParams.y
+            x = bubbleParams.x
+            y = bubbleParams.y + dp(62)
         }
         panel = box
         wm.addView(box, params)
@@ -179,23 +188,65 @@ class OverlayService : Service() {
         val view = RadarView(this)
         view.setOnClickListener { togglePanel() }
         val params = WindowManager.LayoutParams(
-            dp(92), dp(92), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            dp(66), dp(66), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             android.graphics.PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.END
             x = dp(12)
-            y = dp(150)
+            y = dp(12)
         }
         try {
             wm.addView(view, params)
             radarView = view
+            scheduleRadarIdle()
         } catch (_: Exception) {
             radarView = null
         }
     }
 
+    private fun restoreBubble() {
+        idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        bubble?.let { v ->
+            v.alpha = 1f
+            v.scaleX = 1f
+            v.scaleY = 1f
+            if (bubbleCompact) {
+                bubbleParams.width = dp(52)
+                bubbleParams.height = dp(52)
+                try { wm.updateViewLayout(v, bubbleParams) } catch (_: Exception) {}
+                bubbleCompact = false
+            }
+        }
+    }
+
+    private fun scheduleBubbleIdle() {
+        idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        val task = Runnable {
+            bubble?.let { v ->
+                v.animate().alpha(.32f).scaleX(.78f).scaleY(.78f).setDuration(450).start()
+                if (!bubbleCompact) {
+                    bubbleParams.width = dp(42)
+                    bubbleParams.height = dp(42)
+                    try { wm.updateViewLayout(v, bubbleParams); bubbleCompact = true } catch (_: Exception) {}
+                }
+            }
+        }
+        idleRunnable = task
+        idleHandler.postDelayed(task, 3500)
+    }
+
+    private fun scheduleRadarIdle() {
+        radarIdleRunnable?.let { idleHandler.removeCallbacks(it) }
+        val task = Runnable {
+            radarView?.animate()?.alpha(.30f)?.scaleX(.82f)?.scaleY(.82f)?.setDuration(500)?.start()
+        }
+        radarIdleRunnable = task
+        idleHandler.postDelayed(task, 3500)
+    }
+
     private fun hideRadar() {
+        radarIdleRunnable?.let { idleHandler.removeCallbacks(it) }
         radarView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         radarView = null
     }
@@ -241,6 +292,8 @@ class OverlayService : Service() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        radarIdleRunnable?.let { idleHandler.removeCallbacks(it) }
         panel?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         panel = null; bubble = null

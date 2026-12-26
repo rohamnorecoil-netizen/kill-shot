@@ -551,7 +551,7 @@ class MainActivity : Activity(), TextToSpeech.OnInitListener {
                     android.net.Uri.parse("package:$packageName")))
                 Toast.makeText(this, "اجازه نمایش روی برنامه‌های دیگر را فعال کن و برگرد.", Toast.LENGTH_LONG).show()
             } else {
-                startService(Intent(this, OverlayService::class.java))
+                if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(Intent(this, OverlayService::class.java)) else startService(Intent(this, OverlayService::class.java))
                 Toast.makeText(this, "پنل شناور فعال شد.", Toast.LENGTH_SHORT).show()
             }
         }

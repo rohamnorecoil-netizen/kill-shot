@@ -1,11 +1,14 @@
 package com.roham.codmcoach
 
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.content.IntentFilter
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
@@ -24,10 +27,65 @@ import android.widget.TextView
 import android.widget.Toast
 import kotlin.math.abs
 
+private class DetectionOverlayView(context: Context) : View(context) {
+    private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(40, 235, 255)
+        style = Paint.Style.STROKE
+        strokeWidth = 4f
+    }
+    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        textSize = 30f
+        typeface = Typeface.DEFAULT_BOLD
+        style = Paint.Style.FILL
+    }
+    private val labelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(8, 24, 38)
+        style = Paint.Style.FILL
+    }
+    private var boxes: List<Pair<RectF, Float>> = emptyList()
+    private var sourceWidth = 1
+    private var sourceHeight = 1
+
+    fun update(intent: Intent) {
+        val left = intent.getFloatArrayExtra("left") ?: FloatArray(0)
+        val top = intent.getFloatArrayExtra("top") ?: FloatArray(0)
+        val right = intent.getFloatArrayExtra("right") ?: FloatArray(0)
+        val bottom = intent.getFloatArrayExtra("bottom") ?: FloatArray(0)
+        val scores = intent.getFloatArrayExtra("scores") ?: FloatArray(0)
+        sourceWidth = intent.getIntExtra("frameWidth", 1).coerceAtLeast(1)
+        sourceHeight = intent.getIntExtra("frameHeight", 1).coerceAtLeast(1)
+        val count = minOf(left.size, top.size, right.size, bottom.size, scores.size)
+        boxes = (0 until count).map { i ->
+            RectF(left[i], top[i], right[i], bottom[i]) to scores[i]
+        }
+        postInvalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val sx = width.toFloat() / sourceWidth
+        val sy = height.toFloat() / sourceHeight
+        canvas.save()
+        canvas.scale(sx, sy)
+        boxes.forEach { (rect, score) ->
+            canvas.drawRoundRect(rect, 9f, 9f, boxPaint)
+            val label = "PERSON " + (score * 100).toInt() + "%"
+            val labelWidth = labelPaint.measureText(label) + 18f
+            val labelTop = (rect.top - 42f).coerceAtLeast(0f)
+            canvas.drawRoundRect(rect.left, labelTop, rect.left + labelWidth,
+                labelTop + 38f, 7f, 7f, labelBg)
+            canvas.drawText(label, rect.left + 9f, labelTop + 28f, labelPaint)
+        }
+        canvas.restore()
+    }
+}
+
 class OverlayService : Service() {
     private lateinit var wm: WindowManager
     private var bubble: TextView? = null
     private var panel: LinearLayout? = null
+    private var detectionView: DetectionOverlayView? = null
     private var expanded = false
     private val idleHandler = Handler(Looper.getMainLooper())
     private var idleRunnable: Runnable? = null
@@ -38,6 +96,14 @@ class OverlayService : Service() {
     private var startX = 0
     private var startY = 0
 
+    private val detectionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent != null && intent.action == CaptureService.ACTION_DETECTIONS) {
+                detectionView?.update(intent)
+            }
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         if (Build.VERSION.SDK_INT >= 26) {
@@ -45,13 +111,35 @@ class OverlayService : Service() {
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(this, "lord_overlay") else android.app.Notification.Builder(this)
-        builder.setSmallIcon(android.R.drawable.ic_menu_compass).setContentTitle("LORD Tactical فعال است").setContentText("پنل شناور آماده است").setOngoing(true)
+        builder.setSmallIcon(android.R.drawable.ic_menu_compass).setContentTitle("LORD Tactical فعال است").setContentText("کادرهای تشخیص روی صفحه نمایش داده می‌شوند").setOngoing(true)
         startForeground(41, builder.build())
         if (!Settings.canDrawOverlays(this)) {
             stopSelf()
             return
         }
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
+
+        detectionView = DetectionOverlayView(this)
+        val detectionParams = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            android.graphics.PixelFormat.TRANSLUCENT
+        )
+        wm.addView(detectionView, detectionParams)
+
+        val filter = IntentFilter(CaptureService.ACTION_DETECTIONS)
+        if (Build.VERSION.SDK_INT >= 33) {
+            registerReceiver(detectionReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            @Suppress("DEPRECATION")
+            registerReceiver(detectionReceiver, filter)
+        }
+
         bubbleParams = WindowManager.LayoutParams(
             dp(56), dp(56), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
@@ -119,7 +207,7 @@ class OverlayService : Service() {
             }
         }
         val title = TextView(this).apply {
-            text = "CODM COACH PRO"
+            text = "LORD TACTICAL"
             setTextColor(Color.WHITE)
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
@@ -209,9 +297,11 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         idleRunnable?.let { idleHandler.removeCallbacks(it) }
+        try { unregisterReceiver(detectionReceiver) } catch (_: Exception) {}
         panel?.let { try { wm.removeView(it) } catch (_: Exception) {} }
         bubble?.let { try { wm.removeView(it) } catch (_: Exception) {} }
-        panel = null; bubble = null
+        detectionView?.let { try { wm.removeView(it) } catch (_: Exception) {} }
+        panel = null; bubble = null; detectionView = null
         super.onDestroy()
     }
 

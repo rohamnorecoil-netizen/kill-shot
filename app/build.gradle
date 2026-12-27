@@ -14,6 +14,14 @@ android {
         // Chabahar user's Android 14 phone: ship only 64-bit ARM native libraries.
         ndk { abiFilters 'arm64-v8a' }
     }
+    buildTypes {
+        debug {
+            // Keep the debug-install workflow, but let R8 remove unused code/resources.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
     packagingOptions {
         resources { excludes += ['META-INF/AL2.0', 'META-INF/LGPL2.1'] }
     }

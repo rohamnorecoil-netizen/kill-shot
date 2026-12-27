@@ -28,21 +28,12 @@ import android.widget.Toast
 import kotlin.math.abs
 
 private class DetectionOverlayView(context: Context) : View(context) {
-    private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(40, 235, 255)
-        style = Paint.Style.STROKE
-        strokeWidth = 4f
-    }
-    private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = 30f
-        typeface = Typeface.DEFAULT_BOLD
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.rgb(255, 35, 55)
         style = Paint.Style.FILL
+        setShadowLayer(7f, 0f, 2f, Color.BLACK)
     }
-    private val labelBg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(8, 24, 38)
-        style = Paint.Style.FILL
-    }
+    private var markerEnabled = true
     private var boxes: List<Pair<RectF, Float>> = emptyList()
     private var sourceWidth = 1
     private var sourceHeight = 1
@@ -62,20 +53,37 @@ private class DetectionOverlayView(context: Context) : View(context) {
         postInvalidate()
     }
 
+    fun setMarkerEnabled(enabled: Boolean) {
+        markerEnabled = enabled
+        postInvalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (!markerEnabled) return
         val sx = width.toFloat() / sourceWidth
         val sy = height.toFloat() / sourceHeight
         canvas.save()
         canvas.scale(sx, sy)
-        boxes.forEach { (rect, score) ->
-            canvas.drawRoundRect(rect, 9f, 9f, boxPaint)
-            val label = "PERSON " + (score * 100).toInt() + "%"
-            val labelWidth = labelPaint.measureText(label) + 18f
-            val labelTop = (rect.top - 42f).coerceAtLeast(0f)
-            canvas.drawRoundRect(rect.left, labelTop, rect.left + labelWidth,
-                labelTop + 38f, 7f, 7f, labelBg)
-            canvas.drawText(label, rect.left + 9f, labelTop + 28f, labelPaint)
+        boxes.forEach { (rect, _) ->
+            // A red downward arrow sits just above the detected visible person.
+            val cx = rect.centerX()
+            val tipY = (rect.top - 5f).coerceAtLeast(24f)
+            val headTop = tipY - 23f
+            val shaftTop = headTop - 25f
+            val shaftHalf = 5f
+            val headHalf = 17f
+            val path = android.graphics.Path().apply {
+                moveTo(cx - shaftHalf, shaftTop)
+                lineTo(cx + shaftHalf, shaftTop)
+                lineTo(cx + shaftHalf, headTop)
+                lineTo(cx + headHalf, headTop)
+                lineTo(cx, tipY)
+                lineTo(cx - headHalf, headTop)
+                lineTo(cx - shaftHalf, headTop)
+                close()
+            }
+            canvas.drawPath(path, arrowPaint)
         }
         canvas.restore()
     }
@@ -197,6 +205,8 @@ class OverlayService : Service() {
         }
         val prefs = getSharedPreferences("MainActivity", Context.MODE_PRIVATE)
         val enabled = prefs.getBoolean("overlay_voice_enabled", true)
+        val markerEnabled = prefs.getBoolean("overlay_marker_enabled", true)
+        detectionView?.setMarkerEnabled(markerEnabled)
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(12), dp(10), dp(12), dp(10))
@@ -225,6 +235,19 @@ class OverlayService : Service() {
                 sendBroadcast(Intent(ACTION_VOICE_CHANGED).setPackage(packageName).putExtra("enabled", next))
             }
         }
+        val marker = TextView(this).apply {
+            text = if (markerEnabled) "🔻 فلش قرمز: روشن" else "فلش قرمز: خاموش"
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setOnClickListener {
+                val next = !prefs.getBoolean("overlay_marker_enabled", true)
+                prefs.edit().putBoolean("overlay_marker_enabled", next).apply()
+                detectionView?.setMarkerEnabled(next)
+                text = if (next) "🔻 فلش قرمز: روشن" else "فلش قرمز: خاموش"
+            }
+        }
         val close = TextView(this).apply {
             text = "بستن پنل"
             setTextColor(Color.rgb(120, 205, 255))
@@ -243,6 +266,7 @@ class OverlayService : Service() {
             }
         }
         box.addView(title)
+        box.addView(marker)
         box.addView(voice)
         box.addView(close)
         box.addView(disableOverlay)

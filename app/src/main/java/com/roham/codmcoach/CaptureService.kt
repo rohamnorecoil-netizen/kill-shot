@@ -23,8 +23,8 @@ import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * User-consented screen capture. Samples at a low rate and stores only the latest
- * compressed frame in this app's private cache. No frame is uploaded or shared.
+ * User-consented screen capture and on-device visible-person detection.
+ * Frames and detections stay on this device.
  */
 class CaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -32,12 +32,13 @@ class CaptureService : Service() {
     private var imageReader: ImageReader? = null
     private var worker: HandlerThread? = null
     private var handler: Handler? = null
+    private var vision: EnemyVision? = null
     private val processing = AtomicBoolean(false)
     private var width = 720
     private var height = 1280
     private var density = 1
     private var lastSavedAt = 0L
-    private val sampleIntervalMs = 1400L
+    private val sampleIntervalMs = 900L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         createNotification()
@@ -63,8 +64,15 @@ class CaptureService : Service() {
         height = (metrics.heightPixels * scale).toInt().coerceAtLeast(1)
         density = metrics.densityDpi
 
-        worker = HandlerThread("CodmFrameCapture").also { it.start() }
+        worker = HandlerThread("LordFrameDetection").also { it.start() }
         handler = Handler(worker!!.looper)
+        try {
+            vision = EnemyVision(this)
+        } catch (e: Exception) {
+            sendBroadcast(Intent(ACTION_DETECTION_ERROR).setPackage(packageName)
+                .putExtra("message", e.message ?: "مدل تشخیص بارگذاری نشد"))
+        }
+
         val reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader = reader
         reader.setOnImageAvailableListener({ source ->
@@ -87,17 +95,30 @@ class CaptureService : Service() {
                     padded.copyPixelsFromBuffer(buffer)
                     val frame = Bitmap.createBitmap(padded, 0, 0, width, height)
                     padded.recycle()
+
                     val file = File(cacheDir, "latest_game_frame.jpg")
                     FileOutputStream(file).use { out ->
                         frame.compress(Bitmap.CompressFormat.JPEG, 62, out)
                     }
-                    frame.recycle()
                     lastSavedAt = now
-                    sendBroadcast(
-                        Intent(ACTION_FRAME_READY)
-                            .setPackage(packageName)
-                            .putExtra("capturedAt", System.currentTimeMillis())
-                    )
+
+                    val hits = try {
+                        vision?.detect(frame)?.filter { hit -> hit.confidence >= 0.35f }.orEmpty()
+                    } catch (_: Exception) {
+                        emptyList()
+                    }
+                    val left = FloatArray(hits.size) { hits[it].box.left }
+                    val top = FloatArray(hits.size) { hits[it].box.top }
+                    val right = FloatArray(hits.size) { hits[it].box.right }
+                    val bottom = FloatArray(hits.size) { hits[it].box.bottom }
+                    val scores = FloatArray(hits.size) { hits[it].confidence }
+                    sendBroadcast(Intent(ACTION_DETECTIONS).setPackage(packageName)
+                        .putExtra("left", left).putExtra("top", top)
+                        .putExtra("right", right).putExtra("bottom", bottom)
+                        .putExtra("scores", scores)
+                        .putExtra("frameWidth", width).putExtra("frameHeight", height)
+                        .putExtra("capturedAt", System.currentTimeMillis()))
+                    frame.recycle()
                 }
             } catch (_: Exception) {
                 // A dropped frame is preferable to interrupting gameplay.
@@ -114,7 +135,7 @@ class CaptureService : Service() {
             }
         }, handler)
         virtualDisplay = projection?.createVirtualDisplay(
-            "CODM-Coach-Capture", width, height, density,
+            "LORD-Tactical-Capture", width, height, density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader.surface, null, handler
         )
@@ -131,8 +152,8 @@ class CaptureService : Service() {
             )
         }
         val notification = Notification.Builder(this, channelId)
-            .setContentTitle("CODM Coach فعال است")
-            .setContentText("تصویر صفحه با اجازهٔ تو و فقط روی همین گوشی ثبت می‌شود.")
+            .setContentTitle("LORD Tactical فعال است")
+            .setContentText("تشخیص اشخاص قابل‌مشاهده روی همین گوشی انجام می‌شود.")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .build()
         startForeground(21, notification)
@@ -146,6 +167,8 @@ class CaptureService : Service() {
         imageReader = null
         projection?.stop()
         projection = null
+        try { vision?.close() } catch (_: Exception) {}
+        vision = null
         worker?.quitSafely()
         worker = null
         handler = null
@@ -157,5 +180,7 @@ class CaptureService : Service() {
     companion object {
         const val ACTION_CAPTURE_STARTED = "com.roham.codmcoach.CAPTURE_STARTED"
         const val ACTION_FRAME_READY = "com.roham.codmcoach.FRAME_READY"
+        const val ACTION_DETECTIONS = "com.roham.codmcoach.DETECTIONS"
+        const val ACTION_DETECTION_ERROR = "com.roham.codmcoach.DETECTION_ERROR"
     }
 }

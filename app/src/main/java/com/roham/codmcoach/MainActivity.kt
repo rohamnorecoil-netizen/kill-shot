@@ -292,7 +292,17 @@ class MainActivity : Activity() {
             }
             try {
                 startForegroundService(service)
-                status.text = "ثبت تصویر روشن شد؛ در حال بارگذاری مدل تشخیص…"
+                if (android.provider.Settings.canDrawOverlays(this)) {
+                    if (android.os.Build.VERSION.SDK_INT >= 26) {
+                        startForegroundService(Intent(this, OverlayService::class.java))
+                    } else {
+                        startService(Intent(this, OverlayService::class.java))
+                    }
+                    getPreferences(MODE_PRIVATE).edit().putBoolean("lord_overlay_enabled", true).apply()
+                    status.text = "ثبت تصویر و کادر شناور فعال شد؛ حالا وارد کالاف شو."
+                } else {
+                    status.text = "ثبت تصویر روشن شد؛ برای دیدن کادر روی بازی، اجازهٔ پنل شناور را فعال کن."
+                }
             } catch (e: Exception) {
                 status.text = "شروع ثبت تصویر ناموفق بود: ${e.message ?: "خطای اندروید"}"
             }

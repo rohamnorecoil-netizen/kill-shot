@@ -37,6 +37,8 @@ private class DetectionOverlayView(context: Context) : View(context) {
     private var boxes: List<Pair<RectF, Float>> = emptyList()
     private var sourceWidth = 1
     private var sourceHeight = 1
+    private var lastDetectionAt = 0L
+    private val holdDurationMs = 2200L
 
     fun update(intent: Intent) {
         val left = intent.getFloatArrayExtra("left") ?: FloatArray(0)
@@ -47,8 +49,16 @@ private class DetectionOverlayView(context: Context) : View(context) {
         sourceWidth = intent.getIntExtra("frameWidth", 1).coerceAtLeast(1)
         sourceHeight = intent.getIntExtra("frameHeight", 1).coerceAtLeast(1)
         val count = minOf(left.size, top.size, right.size, bottom.size, scores.size)
-        boxes = (0 until count).map { i ->
+        val fresh = (0 until count).map { i ->
             RectF(left[i], top[i], right[i], bottom[i]) to scores[i]
+        }
+        // Keep the last good locations through brief missed inference frames.
+        // Capture runs about once per second, so this prevents the marker blinking.
+        if (fresh.isNotEmpty()) {
+            boxes = fresh
+            lastDetectionAt = android.os.SystemClock.uptimeMillis()
+        } else if (android.os.SystemClock.uptimeMillis() - lastDetectionAt > holdDurationMs) {
+            boxes = emptyList()
         }
         postInvalidate()
     }
@@ -61,28 +71,44 @@ private class DetectionOverlayView(context: Context) : View(context) {
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (!markerEnabled) return
+        val now = android.os.SystemClock.uptimeMillis()
+        if (boxes.isEmpty() || now - lastDetectionAt > holdDurationMs) {
+            if (boxes.isNotEmpty()) {
+                boxes = emptyList()
+            }
+            return
+        }
+        // Refresh the overlay while holding a recent detection so expiry is smooth.
+        postInvalidateDelayed(120L)
         val sx = width.toFloat() / sourceWidth
         val sy = height.toFloat() / sourceHeight
         canvas.save()
         canvas.scale(sx, sy)
         boxes.forEach { (rect, _) ->
-            // A red downward arrow sits just above the detected visible person.
+            // Small gaming cursor-style pointer, aimed at the top of the detected person's head.
             val cx = rect.centerX()
-            val tipY = (rect.top - 5f).coerceAtLeast(24f)
-            val headTop = tipY - 23f
-            val shaftTop = headTop - 25f
-            val shaftHalf = 5f
-            val headHalf = 17f
+            val tipY = (rect.top - 2f).coerceAtLeast(18f)
+            val w = 10f
+            val h = 17f
             val path = android.graphics.Path().apply {
-                moveTo(cx - shaftHalf, shaftTop)
-                lineTo(cx + shaftHalf, shaftTop)
-                lineTo(cx + shaftHalf, headTop)
-                lineTo(cx + headHalf, headTop)
-                lineTo(cx, tipY)
-                lineTo(cx - headHalf, headTop)
-                lineTo(cx - shaftHalf, headTop)
+                moveTo(cx, tipY)
+                lineTo(cx - w, tipY - h)
+                lineTo(cx - 3f, tipY - h + 1f)
+                lineTo(cx - 1f, tipY - h - 5f)
+                lineTo(cx + 3f, tipY - h - 4f)
+                lineTo(cx + 2f, tipY - h + 2f)
+                lineTo(cx + w, tipY - h + 1f)
                 close()
             }
+            val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.BLACK
+                style = Paint.Style.STROKE
+                strokeWidth = 3.5f
+                strokeJoin = Paint.Join.ROUND
+            }
+            canvas.drawPath(path, outline)
+            arrowPaint.color = Color.rgb(255, 45, 70)
+            arrowPaint.setShadowLayer(5f, 0f, 0f, Color.rgb(0, 220, 255))
             canvas.drawPath(path, arrowPaint)
         }
         canvas.restore()

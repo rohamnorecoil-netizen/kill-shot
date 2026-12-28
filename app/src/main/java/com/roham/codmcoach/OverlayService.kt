@@ -88,16 +88,15 @@ private class DetectionOverlayView(context: Context) : View(context) {
             // Small gaming cursor-style pointer, aimed at the top of the detected person's head.
             val cx = rect.centerX()
             val tipY = (rect.top - 2f).coerceAtLeast(18f)
-            val w = 10f
-            val h = 17f
+            // Slim downward pointer entering from above the person's head.
+            val w = 4f
+            val h = 13f
             val path = android.graphics.Path().apply {
                 moveTo(cx, tipY)
                 lineTo(cx - w, tipY - h)
-                lineTo(cx - 3f, tipY - h + 1f)
-                lineTo(cx - 1f, tipY - h - 5f)
-                lineTo(cx + 3f, tipY - h - 4f)
-                lineTo(cx + 2f, tipY - h + 2f)
-                lineTo(cx + w, tipY - h + 1f)
+                lineTo(cx - 1f, tipY - h + 3f)
+                lineTo(cx + 1f, tipY - h + 3f)
+                lineTo(cx + w, tipY - h)
                 close()
             }
             val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {

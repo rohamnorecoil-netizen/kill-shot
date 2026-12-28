@@ -85,30 +85,27 @@ private class DetectionOverlayView(context: Context) : View(context) {
         canvas.save()
         canvas.scale(sx, sy)
         boxes.forEach { (rect, _) ->
-            // Small gaming cursor-style pointer, aimed at the top of the detected person's head.
+            // Small white X marker, positioned just above the detected person's head.
             val cx = rect.centerX()
-            val tipY = (rect.top - 2f).coerceAtLeast(18f)
-            // Slim downward pointer entering from above the person's head.
-            val w = 4f
-            val h = 13f
-            val path = android.graphics.Path().apply {
-                moveTo(cx, tipY)
-                lineTo(cx - w, tipY - h)
-                lineTo(cx - 1f, tipY - h + 3f)
-                lineTo(cx + 1f, tipY - h + 3f)
-                lineTo(cx + w, tipY - h)
-                close()
-            }
+            val cy = (rect.top - 10f).coerceAtLeast(12f)
             val outline = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.BLACK
                 style = Paint.Style.STROKE
-                strokeWidth = 3.5f
-                strokeJoin = Paint.Join.ROUND
+                strokeWidth = 5f
+                strokeCap = Paint.Cap.ROUND
             }
-            canvas.drawPath(path, outline)
-            arrowPaint.color = Color.rgb(255, 45, 70)
-            arrowPaint.setShadowLayer(5f, 0f, 0f, Color.rgb(0, 220, 255))
-            canvas.drawPath(path, arrowPaint)
+            val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.STROKE
+                strokeWidth = 2.6f
+                strokeCap = Paint.Cap.ROUND
+                setShadowLayer(3f, 0f, 0f, Color.BLACK)
+            }
+            val d = 5f
+            canvas.drawLine(cx - d, cy - d, cx + d, cy + d, outline)
+            canvas.drawLine(cx + d, cy - d, cx - d, cy + d, outline)
+            canvas.drawLine(cx - d, cy - d, cx + d, cy + d, mark)
+            canvas.drawLine(cx + d, cy - d, cx - d, cy + d, mark)
         }
         canvas.restore()
     }

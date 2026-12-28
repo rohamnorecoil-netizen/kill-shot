@@ -11,13 +11,13 @@ android {
         targetSdk 35
         versionCode 3
         versionName '0.4.1'
-        // Chabahar user's Android 14 phone: ship only 64-bit ARM native libraries.
+        // Ship only 64-bit ARM native libraries for the target Android device.
         ndk { abiFilters 'arm64-v8a' }
     }
-    // APK size optimization: preserve app features while stripping unused bytecode/resources.
+    // Preserve features while enabling code/resource shrinking in this build.
     buildTypes {
         debug {
-            // Keep the debug-install workflow, but let R8 remove unused code/resources.
+            debuggable false
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -37,4 +37,6 @@ android {
 
 dependencies {
     implementation 'org.tensorflow:tensorflow-lite-task-vision:0.4.4'
+    // Annotation types referenced by TensorFlow Lite Task Vision during R8 analysis.
+    implementation 'com.google.auto.value:auto-value-annotations:1.11.0'
 }
